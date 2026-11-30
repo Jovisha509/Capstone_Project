@@ -10,6 +10,10 @@ document.addEventListener("DOMContentLoaded", () => {
   if (lastUpdated) lastUpdated.textContent = "Connecting to server...";
   document.getElementById("searchInput").addEventListener("input", renderDevices);
   document.getElementById("statusFilter").addEventListener("change", renderDevices);
+  document.getElementById("deviceTable").addEventListener("click", event => {
+    const button = event.target.closest("[data-device-status]");
+    if (button) setDeviceStatus(button.dataset.deviceId, button.dataset.deviceStatus, button);
+  });
   initializeChart();
   loadDevices();
   refreshTimer = setInterval(() => refreshDashboard(true), 10000);
@@ -121,7 +125,7 @@ function renderDevices() {
   });
   table.innerHTML = "";
   if (!filtered.length) {
-    table.innerHTML = '<tr><td colspan="6" class="empty-state">No matching devices found.</td></tr>';
+    table.innerHTML = '<tr><td colspan="7" class="empty-state">No matching devices found.</td></tr>';
   }
   filtered.forEach(device => {
     const row = document.createElement("tr");
@@ -142,10 +146,43 @@ function renderDevices() {
     humidityCell.textContent = `${Number(device.humidity).toFixed(1)} %`;
     const updatedCell = document.createElement("td");
     updatedCell.textContent = device.last_updated ? new Date(device.last_updated).toLocaleTimeString() : "—";
-    [nameCell, locationCell, statusCell, tempCell, humidityCell, updatedCell].forEach(cell => row.appendChild(cell));
+    const actionCell = document.createElement("td");
+    const statusButton = document.createElement("button");
+    statusButton.type = "button";
+    statusButton.className = "device-status-button";
+    statusButton.textContent = device.status === "Online" ? "Set offline" : "Set online";
+    statusButton.dataset.deviceId = device.id;
+    statusButton.dataset.deviceStatus = device.status === "Online" ? "Offline" : "Online";
+    statusButton.setAttribute("aria-label", `Set ${device.name} ${statusButton.dataset.deviceStatus.toLowerCase()}`);
+    actionCell.appendChild(statusButton);
+    [nameCell, locationCell, statusCell, tempCell, humidityCell, updatedCell, actionCell].forEach(cell => row.appendChild(cell));
     table.appendChild(row);
   });
   document.getElementById("deviceCount").textContent = `Showing ${filtered.length} of ${devices.length} devices`;
+}
+
+async function setDeviceStatus(deviceId, status, button) {
+  button.disabled = true;
+  try {
+    const response = await fetch(`${API_URL}/devices/${encodeURIComponent(deviceId)}/status`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({status}),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success || !result.device) {
+      throw new Error(result.message || `Status update failed: HTTP ${response.status}`);
+    }
+    devices = devices.map(device => device.id === result.device.id ? result.device : device);
+    updateDashboard();
+    showMessage(`${result.device.name} set to ${result.device.status}.`);
+  } catch (error) {
+    console.error("Device status update failed:", error);
+    showMessage(`Unable to update device status: ${error.message}`, true);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function escapeHTML(value) {

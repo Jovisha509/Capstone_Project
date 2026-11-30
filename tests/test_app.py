@@ -40,6 +40,35 @@ def test_get_devices(client):
     assert response.json[0]["id"] == "IOT-001"
 
 
+def test_update_device_status(client):
+    response = client.post("/api/devices/IOT-001/status", json={"status": "Offline"})
+
+    assert response.status_code == 200
+    assert response.json["success"] is True
+    assert response.json["device"]["status"] == "Offline"
+    assert "_status_override" not in response.json["device"]
+
+def test_device_status_override_survives_sensor_update(client, monkeypatch):
+    monkeypatch.setattr("app.store_sensor_data", lambda device: "test-key")
+    client.post("/api/devices/IOT-001/status", json={"status": "Offline"})
+
+    response = client.post(
+        "/api/sensor",
+        json={"device_id": "IOT-001", "temperature": 38.5, "humidity": 72}
+    )
+
+    assert response.status_code == 200
+    assert response.json["device"]["status"] == "Offline"
+
+
+def test_update_device_status_validation(client):
+    invalid_status = client.post("/api/devices/IOT-001/status", json={"status": "Unknown"})
+    unknown_device = client.post("/api/devices/IOT-999/status", json={"status": "Offline"})
+
+    assert invalid_status.status_code == 400
+    assert unknown_device.status_code == 404
+
+
 def test_sensor_update(client):
     response = client.post(
         "/api/sensor",

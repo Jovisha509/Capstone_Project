@@ -21,7 +21,7 @@ for d in devices:
     d["last_updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 def get_devices():
-    return [d.copy() for d in devices]
+    return [{key: value for key, value in d.items() if key != "_status_override"} for d in devices]
 
 def store_sensor_data(device):
     now = datetime.now(timezone.utc)
@@ -52,6 +52,30 @@ def health():
 def get_all_devices():
     with data_lock:
         return jsonify(get_devices())
+
+@app.route("/api/devices/<device_id>/status", methods=["POST"])
+def update_device_status(device_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(success=False, message="A JSON object with status is required"), 400
+    status = data.get("status")
+    if status not in ("Online", "Offline"):
+        return jsonify(success=False, message="status must be Online or Offline"), 400
+
+    updated = None
+    with data_lock:
+        for device in devices:
+            if device["id"] == device_id:
+                device["status"] = status
+                device["_status_override"] = True
+                device["last_updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                updated = device.copy()
+                break
+    if updated is None:
+        return jsonify(success=False, message="Device not found"), 404
+    return jsonify(success=True, message=f"Device set to {status}", device={
+        key: value for key, value in updated.items() if key != "_status_override"
+    })
 
 @app.route("/api/refresh", methods=["POST"])
 def refresh_devices():
@@ -98,7 +122,8 @@ def update_sensor():
         for d in devices:
             if d["id"] == device_id:
                 d.update(values)
-                d["status"] = "Online"
+                if not d.get("_status_override"):
+                    d["status"] = "Online"
                 d["last_updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
                 updated = d.copy()
                 break
@@ -107,7 +132,10 @@ def update_sensor():
     try:
         key = store_sensor_data(updated)
         return jsonify(success=True, message="Sensor data updated and stored in S3",
-                       s3_key=key, device=updated)
+                       s3_key=key, device={
+                           field: value for field, value in updated.items()
+                           if field != "_status_override"
+                       })
     except (BotoCoreError, ClientError, Exception):
         app.logger.exception("S3 upload failed")
         return jsonify(success=False, message="Sensor updated in memory, but S3 storage failed"), 503

@@ -3,7 +3,7 @@ pipeline {
 
     environment {
         IMAGE_NAME = "jovishajv/capstone_proj_repo"
-        EC2_HOST = "16.113.157.30"
+        EC2_HOST = "18.61.119.104"
     }
 
     stages {
@@ -20,7 +20,7 @@ pipeline {
                     python3 -m venv .venv
                     .venv/bin/python -m pip install --upgrade pip
                     .venv/bin/python -m pip install -r requirements.txt
-                    .venv/bin/python -mpip install boto3
+                    .venv/bin/python -m pip install boto3
                     .venv/bin/python -m pytest tests/
                     '''
             }
@@ -69,7 +69,6 @@ pipeline {
                     docker ps
                 '''
             }
-}
-
+        }
     }
 }

@@ -3,7 +3,7 @@ pipeline {
 
     environment {
         IMAGE_NAME = "jovishajv/capstone_proj_repo"
-        EC2_HOST = "18.61.119.104"
+        EC2_HOST = "40.192.37.110"
     }
 
     stages {

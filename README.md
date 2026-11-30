@@ -6,12 +6,33 @@ The Device monitoring dashboard is a web application that monitors temperature, 
 
 ## Tech stack
 
-- **Backend:** Python 3.12+, Flask
-- **Frontend:** HTML, CSS, JavaScript, Chart.js
-- **Cloud storage:** Amazon S3 via Boto3
-- **Testing:** pytest
-- **Containerization:** Docker
-- **CI/CD:** Jenkins and Docker Hub
+# Category				Technologies
+
+Programming Language	Python
+
+Web Framework			Flask
+
+Frontend				HTML, CSS, JavaScript, Bootstrap
+
+Version Control			Git, GitHub
+
+CI/CD					Jenkins
+
+Automation				GitHub Webhooks
+
+Containerization		Docker, DockerHub
+
+Cloud Platform			AWS EC2
+
+Storage / Backup		AWS S3
+
+Monitoring				Prometheus
+
+Visualization			Grafana
+
+Operating System		Ubuntu Linux
+
+Testing					Pytest
 
 ## Setup and run locally
 
